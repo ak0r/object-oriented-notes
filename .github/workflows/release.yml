@@ -1,0 +1,67 @@
+# Not an Obsidian requirement — Obsidian's own submission process only asks
+# for a GitHub release tagged to the manifest version, with main.js,
+# manifest.json and styles.css attached (see docs.obsidian.md "Submit your
+# plugin"). This workflow is extra supply-chain hygiene (reproducible build
+# check + provenance attestation) on top of that, not something the
+# directory's own review checks for.
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Tag must match manifest.json version
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$MANIFEST_VERSION" != "${{ github.ref_name }}" ]; then
+            echo "Tag ${{ github.ref_name }} does not match manifest.json version $MANIFEST_VERSION"
+            exit 1
+          fi
+
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+
+      - name: Reproducibility check — a second clean build must be byte-identical
+        run: |
+          cp main.js /tmp/build-1.js
+          node esbuild.config.mjs production
+          if ! diff -q main.js /tmp/build-1.js; then
+            echo "main.js differs between two clean builds — build is not reproducible"
+            exit 1
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: |
+            main.js
+            styles.css
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --title "${{ github.ref_name }}" \
+            --notes-from-tag \
+            main.js manifest.json styles.css
