@@ -623,7 +623,10 @@ export class OONSettingTab extends PluginSettingTab {
 		const defaultColorSetting = new Setting(section)
 			.setName('Default link color')
 			.setDesc('Used when a type or subtype has no color of its own.');
-		renderColorSwatches(defaultColorSetting.controlEl, s.defaultColor, async (v) => { s.defaultColor = v; await save(); });
+		renderColorSwatches(defaultColorSetting.controlEl, s.defaultColor, (v) => {
+			s.defaultColor = v;
+			void save();
+		});
 	}
 
 	// ---- Object panel --------------------------------------------------------

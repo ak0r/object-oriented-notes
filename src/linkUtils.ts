@@ -6,7 +6,11 @@ import { App, CachedMetadata, TFile } from 'obsidian';
  * ever has to carry an `any` through its own types.
  */
 export function frontmatterOf(cache: CachedMetadata | null | undefined): Record<string, unknown> {
-	return (cache?.frontmatter as Record<string, unknown> | undefined) ?? {};
+	// No cast needed: the declared return type alone is what narrows the
+	// `any`-typed frontmatter for every caller — an explicit `as` here
+	// would be flagged as unnecessary, since `any` is already assignable
+	// to anything without one.
+	return cache?.frontmatter ?? {};
 }
 
 /**

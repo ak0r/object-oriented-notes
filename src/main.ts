@@ -120,8 +120,10 @@ export default class OONPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		// Deliberately does not detach the Object panel's leaf: doing so would
+		// reset it to its default location next load, even after the user
+		// moved it elsewhere in their own workspace layout.
 		if (this.rebuildTimer) window.clearTimeout(this.rebuildTimer);
-		this.app.workspace.detachLeavesOfType(OBJECT_PANEL_VIEW_TYPE);
 	}
 
 	/** Opens the Object panel (FR-27), reusing an existing leaf of that type if one is already open. */
@@ -129,12 +131,12 @@ export default class OONPlugin extends Plugin {
 		const { workspace } = this.app;
 		const existing = workspace.getLeavesOfType(OBJECT_PANEL_VIEW_TYPE)[0];
 		if (existing) {
-			workspace.revealLeaf(existing);
+			await workspace.revealLeaf(existing);
 			return;
 		}
 		const leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
 		await leaf.setViewState({ type: OBJECT_PANEL_VIEW_TYPE, active: true });
-		workspace.revealLeaf(leaf);
+		await workspace.revealLeaf(leaf);
 	}
 
 	/**
