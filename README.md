@@ -36,43 +36,43 @@ npm install
 npm run build
 ```
 
-This produces `main.js` next to `manifest.json`. Symlink or copy the plugin's folder into `<vault>/.obsidian/plugins/object-oriented-notes`, then enable it as above. During development, `npm run dev` runs an esbuild watcher that rebuilds `main.js` on every save.
+This produces `main.js` next to `manifest.json`. Copy `main.js`, `manifest.json`, and `styles.css` into `<vault>/.obsidian/plugins/object-oriented-notes`, then enable it as above — `npm run deploy -- "<path>"` does this copy for you (or set `OON_VAULT_PLUGIN_DIR`, or drop the path in a gitignored `.deploy-target` file so plain `npm run deploy` picks it up). During development, `npm run dev` runs an esbuild watcher that rebuilds `main.js` on every save; re-run `npm run deploy` after a save to push the rebuilt file into the vault.
 
 ## Quick start
 
 1. **Link a note**: type `@people/ami` and pick a note — inserts `[[Amit]]`.
 2. **Nothing matches?** Type the rest of a name that doesn't exist yet and you get two choices: **Create note** (makes a new note from that type's template and links it) or **Link only** (inserts a plain unresolved `[[link]]`, no file created).
 3. **No such type yet?** Type `@tool` where "tool" isn't a type or subtype, and the suggester offers to create it — pick Type or Subtype in the dialog that opens.
-4. **Type and subtype templates**: every type/subtype note is itself created from a template (`type template.md` / `subtype template.md` — OON writes a default copy of each on first load if you haven't set your own in Settings → Folders & templates). These decide the icon, color, folder, and note-template defaults a type or subtype starts with.
+4. **A shared type/subtype template**: every type/subtype note is itself created from one template (`type template.md` — OON writes a default copy on first load if you haven't set your own as the "Note template" setting in Settings → Folders & templates). It decides the icon, color, folder, and note-template defaults a type or subtype starts with.
 
 ## How it works
 
 ### Classifying notes
 
-OON treats a note as a **type** or a **subtype** using one ordered set of rules — the first that matches wins:
+OON treats a note as a **type** or a **subtype** using one ordered set of rules — the first that matches wins. (`types`/`subtypes` below are the default property names; both are configurable in Settings → Classification, so this works the same whatever you call them.)
 
-1. **Declared subtype** — the note's own `types` property includes a link to a note named `Type` and the subtype has a `parent` property naming its type. (OON's own "Create type or subtype" dialog writes notes this way, so anything you create through it is recognized immediately, in any folder.)
-2. **Declared type** — the note's own `types` property includes a link to a note named `Type`.
-3. **Evidence** — some other note's `types` property links to it (making it a type), or, failing that, some other note's `subtypes` property links to it (making it a subtype).
-4. **Bootstrap** — it sits in the configured Types folder and nothing links to it yet. It's treated as a type until the first note links it through `subtypes`, at which point it becomes a subtype.
+1. **Self-declared subtype** — the note's own `subtypes` property links its own name, and its own `types` property names its parent type. (The create/edit dialog always writes notes this way, so anything you create or edit through it is recognized immediately, in any folder.) An explicit `parent` property, if you add one yourself, overrides the parent read this way — OON itself never writes one.
+2. **Self-declared type** — the note's own `types` property links its own name.
+3. **Evidence** — some other note's `types` property links to it (making it a type), or, failing that, some other note's `subtypes` property links to it (making it a subtype). A subtype recognized only this way gets its parent inferred from its member notes: the type every one of them shares, or the most common one if it covers at least 80%, or none at all.
+4. **Bootstrap** — it sits in the configured Types folder and nothing links to it yet.
 
-This means OON works immediately on a vault that already has `types`/`subtypes` links with no type notes at all (rule 3), and also recognizes notes that declare themselves explicitly (rules 1–2), without requiring any particular folder layout.
+This means OON works immediately on a vault that already has classification links with no type notes at all (rule 3), and also recognizes notes that declare themselves explicitly (rules 1–2), without requiring any particular folder layout.
 
 ### The `@` trigger
 
 - Typing `@` at the start of a line or after whitespace/punctuation opens the suggester. It never triggers mid-word (so `name@example.com` is left alone), and not inside code blocks, inline code, frontmatter, or a URL.
-- **Stage 1** (`@peop…`) lists matching types and subtypes, ranked by match quality, with a note count for each. Matching ignores case and common singular/plural forms. If nothing matches, the last row offers to create a new type or subtype with that name.
+- **Stage 1** (`@peop…`) lists matching types and subtypes, ranked by match quality, with a note count for each. Matching ignores case and common singular/plural forms. If nothing matches, the last row offers to create a new type or subtype with that name. With **Strict mode** on (Settings → Classification), only self-declared types/subtypes (rules 1–2 above) are offered here — evidence- or folder-only ones stay hidden until they declare themselves.
 - **Stage 2** (`@people/ami`) lists notes belonging to that type (or subtype), filtered by what you type after the separator, matching against both the file name and any aliases. If nothing matches, you're offered "Create note" (from that type's template) or "Link only" (a plain unresolved link, no file created).
 - Escape closes the suggester and leaves your typed text untouched.
 
-### Creating a type or subtype
+### Creating or editing a type or subtype
 
-The "Create type or subtype" dialog (opened from the suggester, or via the "Create type"/"Create subtype" commands) lets you set a name, choose Type or Subtype (and a parent, for a subtype), and optionally set aliases, icon, colour, folder, note template, and — for a type — its expected subtypes. On save it writes:
+The "Create type or subtype" dialog (opened from the suggester, the "Create type"/"Create subtype" commands, the "Edit type" command, or the Edit button in Settings' Types & subtypes list) lets you set a name, choose Type or Subtype (and a parent, for a subtype), and optionally set aliases, icon, colour, folder, and note template. On save it writes:
 
-- the type/subtype note itself, to the configured Types folder;
+- the type/subtype note itself — self-linking its own name, and, for a subtype, linking its parent — to the configured Types folder;
 - a matching `.base` file (if the core Bases plugin is enabled), to the configured Bases folder, pre-filtered to notes of that type/subtype.
 
-Creating a subtype never modifies its parent type's note — the relationship lives only on the subtype's own `parent` property.
+Editing an existing note through this dialog only ever touches its own classification links and the fields above, non-destructively — any other properties or content already on that note are left untouched.
 
 ### Icons and colours
 
@@ -89,15 +89,16 @@ A link to a note of a given type can be decorated with that type's icon and colo
 | Types folder | *(blank)* | Where type/subtype notes live and are created. Blank uses Obsidian's default new-note location. Notes already sitting here count toward the bootstrap classification rule. |
 | Bases folder | *(blank)* | Where a new type's `.base` file is created. Blank uses the same folder as Types folder. |
 | Default note folder | *(blank)* | Where new instance notes are created. A type's own `folder` property overrides this. |
-| Templates folder | *(blank)* | Where note templates are looked up (`<Type>.md` or `<type> template.md`). Blank uses the core Templates plugin's configured folder. Notes inside this folder are never themselves offered as types, subtypes, or linkable notes. |
+| Templates folder | *(blank)* | Where note templates are looked up — a type's own `template` property if set, else `<Type> template.md` by default. Blank uses the core Templates plugin's configured folder. Notes inside this folder are never themselves offered as types, subtypes, or linkable notes. |
 | Default icon | *(none)* | Lucide icon name used when a type/subtype has none of its own. |
 | Default link colour | *(theme)* | Used when a type/subtype has none of its own. |
 | Show type icons | On | Toggles the Live Preview/Reading view icon decoration. |
-| Strict mode | Off | When on, only notes OON can positively classify as type notes are offered as types. |
+| Show all type icons | Off | Off shows one coloured icon from the note's primary type. On shows up to 3 small, uncoloured icons for every type and subtype the note has. |
+| Strict mode | Off | Off: the `@` picker offers every recognized type/subtype, including ones OON only guessed from other notes' links or from sitting in the Types folder. On: only ones that self-declare — the rest stay hidden from the picker until they do. |
 | Max results | 10 | Rows shown in each stage of the suggester. |
 | Include trigger in link text | Off | When on, a plain-text link keeps the trigger as its visible alias, e.g. `[[Note\|@Note]]`. |
-| Type note template | *(blank)* | Template used by the create-type dialog. OON creates a default copy of this on first load if none is set. |
-| Subtype note template | *(blank)* | Template used when creating a subtype. Same default-creation behaviour as above. |
+| Note template | *(blank)* | One shape for both a type and a subtype note. OON creates a default copy of this on first load if none is set. |
+| Ignored notes | *(none)* | One name per line, case-insensitive. These notes are never classified as a type or subtype, however they'd otherwise qualify. |
 | Compatibility mode | Off | For conflicts with other suggesters bound to the same trigger character (e.g. the Tasks plugin). Does not resolve a clash with another plugin also bound to `@` — disable the other plugin, or change OON's trigger symbol. |
 
 ## Commands
@@ -106,6 +107,7 @@ A link to a note of a given type can be decorated with that type's icon and colo
 - **Create type** / **Create subtype** — opens the create dialog, with Subtype preselected for the latter.
 - **Rebuild type index** — forces a full rescan; OON otherwise rebuilds automatically (debounced) on vault and metadata changes.
 - **Create missing type notes** — for any type a note links to via `types` whose type note doesn't exist yet, creates it (and its `.base` file) after one confirmation.
+- **Edit type** — opens the create/edit dialog for the type or subtype note you currently have open.
 
 ## Permissions and privacy
 
@@ -115,14 +117,13 @@ A link to a note of a given type can be decorated with that type's icon and colo
 - **Vault writes**: OON writes to your vault only when you ask it to, and only these:
   - a new note from **Create note** in the suggester;
   - a new type/subtype note and its matching `.base` file, from the create-type dialog or "Create missing type notes";
-  - on first load, a default `type template.md` / `subtype template.md` in your Templates folder, if neither already exists;
-  - the `icon`, `color`, `aliases`, `folder`, `template`, and `parent`/`subtypes` properties of the one type/subtype note you explicitly save in the **edit dialog** — nothing else on that note, and no other note is ever touched.
+  - on first load, a default `type template.md` in your Templates folder, if none already exists — one shape serves both a type and a subtype note;
+  - on the one type/subtype note you explicitly save in the **edit dialog**: its `aliases`, `icon`, `color`, `folder`, and `template` properties, plus the self-link in its own Type/Subtype property (and, for a subtype, the parent link in its Type property) — non-destructively (existing, unrelated links on that note are left alone) and never a `parent` property. Nothing else on that note, and no other note is ever touched.
 
 ## Out of scope (v1)
 
 - No property schemas, required fields, or validation per type.
 - No custom views or dashboards — OON creates a plain `.base` file for a new type and leaves view design to Bases.
-- OON never edits an existing note's properties; it only creates new notes.
 - No icons written into note text — the icon/colour decoration is display-only.
 
 ## Development

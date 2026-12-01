@@ -8,6 +8,7 @@ import { App, TFile } from 'obsidian';
  * that name (see REQUIREMENTS.md edge cases).
  */
 export function getPropertyTargets(app: App, file: TFile, property: string): TFile[] {
+	if (!property) return [];
 	const cache = app.metadataCache.getFileCache(file);
 	const results = new Set<TFile>();
 
@@ -25,11 +26,30 @@ export function getPropertyTargets(app: App, file: TFile, property: string): TFi
 	for (const v of rawArr) {
 		if (typeof v !== 'string') continue;
 		if (/^\[\[.+\]\]$/.test(v.trim())) continue; // already handled via frontmatterLinks
-		const dest = app.metadataCache.getFirstLinkpathDest(v.trim(), file.path);
+		const trimmed = v.trim();
+		if (!trimmed) continue;
+		const dest = app.metadataCache.getFirstLinkpathDest(trimmed, file.path) ?? resolvePlainTextTarget(app, trimmed);
 		if (dest) results.add(dest);
 	}
 
 	return Array.from(results);
+}
+
+/**
+ * Plain-string fallback (Must): `type: city` resolves to the note "Cities"
+ * the same way a `[[link]]` would — case-insensitive, with the same
+ * singular/plural matching as stage 1 — when Obsidian's own exact-path
+ * link resolution finds nothing.
+ */
+function resolvePlainTextTarget(app: App, value: string): TFile | null {
+	const nq = normalizeMatch(value);
+	if (!nq) return null;
+	const variants = matchVariants(value);
+	for (const f of app.vault.getMarkdownFiles()) {
+		const nf = normalizeMatch(f.basename);
+		if (nf === nq || variants.includes(nf)) return f;
+	}
+	return null;
 }
 
 export function getPropertyNames(app: App, file: TFile, property: string): string[] {

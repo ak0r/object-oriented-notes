@@ -1,30 +1,11 @@
 import { Modal, Setting, Notice } from 'obsidian';
 import type OONPlugin from './main';
-import { ClassifiedNote } from './types';
+import { ClassifiedNote, isFlatMode } from './types';
 import { createTypeOrSubtypeNote, editTypeOrSubtypeNote } from './noteCreate';
 import { renderIconPicker } from './iconPicker';
 import { renderColorSwatches } from './colorPalette';
 import { FolderSuggest } from './folderSuggest';
 import { TemplateSuggest } from './templateSuggest';
-
-/** Multi-select of known subtypes, as a row of toggle-able chips (FR-8/FR-19). */
-function renderSubtypeChips(container: HTMLElement, allNames: string[], selected: Set<string>): void {
-	container.empty();
-	container.addClass('oon-subtype-chips');
-	if (allNames.length === 0) {
-		container.createEl('p', { cls: 'oon-subtype-chips-empty', text: 'No subtypes exist yet — use the field below to name one.' });
-		return;
-	}
-	for (const name of allNames) {
-		const chip = container.createEl('button', { cls: 'oon-subtype-chip', attr: { type: 'button' }, text: name });
-		chip.toggleClass('is-selected', selected.has(name));
-		chip.addEventListener('click', () => {
-			if (selected.has(name)) selected.delete(name);
-			else selected.add(name);
-			chip.toggleClass('is-selected', selected.has(name));
-		});
-	}
-}
 
 /** FR-8/FR-19: one dialog that creates a type or subtype, and — given `existing` — edits one instead. */
 export class CreateTypeModal extends Modal {
@@ -39,8 +20,6 @@ export class CreateTypeModal extends Modal {
 	private color = '';
 	private folder = '';
 	private template = '';
-	private selectedSubtypes: Set<string> = new Set();
-	private extraSubtypes = '';
 	private onDone: (note: ClassifiedNote) => void;
 
 	constructor(plugin: OONPlugin, prefillName: string, onDone: (note: ClassifiedNote) => void, existing?: ClassifiedNote) {
@@ -59,14 +38,6 @@ export class CreateTypeModal extends Modal {
 			this.color = existing.color;
 			this.folder = existing.folder;
 			this.template = existing.template;
-
-			const known = new Set(plugin.index.getAllSubtypes().map((s) => s.name));
-			const extra: string[] = [];
-			for (const n of existing.subtypeNames) {
-				if (known.has(n)) this.selectedSubtypes.add(n);
-				else extra.push(n);
-			}
-			this.extraSubtypes = extra.join(', ');
 		} else {
 			this.name = prefillName;
 		}
@@ -89,19 +60,22 @@ export class CreateTypeModal extends Modal {
 		});
 		if (this.isEdit) nameSetting.setDesc('Rename this note from Obsidian itself; links update automatically.');
 
-		new Setting(contentEl).setName('Kind').addDropdown((d) => {
-			d.addOption('type', 'Type');
-			d.addOption('subtype', 'Subtype');
-			d.setValue(this.kind);
-			d.setDisabled(this.isEdit);
-			if (this.isEdit) return;
-			d.onChange((v) => {
-				this.kind = v as 'type' | 'subtype';
-				parentSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'subtype');
-				subtypesSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'type');
-				extraSubtypesSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'type');
+		const flat = isFlatMode(this.plugin.settings);
+		if (!flat) {
+			new Setting(contentEl).setName('Kind').addDropdown((d) => {
+				d.addOption('type', 'Type');
+				d.addOption('subtype', 'Subtype');
+				d.setValue(this.kind);
+				d.setDisabled(this.isEdit);
+				if (this.isEdit) return;
+				d.onChange((v) => {
+					this.kind = v as 'type' | 'subtype';
+					parentSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'subtype');
+				});
 			});
-		});
+		} else {
+			this.kind = 'type';
+		}
 
 		const parentSetting = new Setting(contentEl).setName('Parent type').setDesc('Only used when kind is Subtype');
 		parentSetting.addDropdown((d) => {
@@ -111,7 +85,7 @@ export class CreateTypeModal extends Modal {
 			else this.parentName = types[0]?.name ?? '';
 			d.onChange((v) => (this.parentName = v));
 		});
-		parentSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'subtype');
+		parentSetting.settingEl.toggleClass('oon-hidden', flat || this.kind !== 'subtype');
 
 		new Setting(contentEl)
 			.setName('Aliases')
@@ -143,17 +117,6 @@ export class CreateTypeModal extends Modal {
 				new TemplateSuggest(this.plugin.app, t.inputEl, this.plugin.settings);
 			});
 
-		const subtypesSetting = new Setting(contentEl).setName('Subtypes').setDesc('Tap to select from existing subtypes. Type only.');
-		const chipsContainer = subtypesSetting.controlEl.createDiv();
-		renderSubtypeChips(chipsContainer, this.plugin.index.getAllSubtypes().map((s) => s.name), this.selectedSubtypes);
-		subtypesSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'type');
-
-		const extraSubtypesSetting = new Setting(contentEl)
-			.setName('New subtypes')
-			.setDesc("Comma-separated names not in the list above — a note isn't required to exist yet.")
-			.addText((t) => t.setValue(this.extraSubtypes).onChange((v) => (this.extraSubtypes = v)));
-		extraSubtypesSetting.settingEl.toggleClass('oon-hidden', this.kind !== 'type');
-
 		new Setting(contentEl).addButton((b) =>
 			b
 				.setButtonText(this.isEdit ? 'Save' : 'Create')
@@ -162,14 +125,8 @@ export class CreateTypeModal extends Modal {
 		);
 	}
 
-	private collectSubtypes(): string[] {
-		const extra = this.extraSubtypes.split(',').map((s) => s.trim()).filter(Boolean);
-		return Array.from(new Set([...this.selectedSubtypes, ...extra]));
-	}
-
 	private async submit(): Promise<void> {
 		const aliases = this.aliases.split(',').map((s) => s.trim()).filter(Boolean);
-		const subtypes = this.collectSubtypes();
 
 		if (this.isEdit && this.existing) {
 			try {
@@ -179,7 +136,6 @@ export class CreateTypeModal extends Modal {
 					color: this.color.trim(),
 					folder: this.folder.trim(),
 					template: this.template.trim(),
-					subtypes: this.kind === 'type' ? subtypes : undefined,
 					parentName: this.kind === 'subtype' ? this.parentName : undefined,
 				});
 				this.plugin.index.rebuild();
@@ -212,7 +168,6 @@ export class CreateTypeModal extends Modal {
 				color: this.color.trim(),
 				folder: this.folder.trim(),
 				template: this.template.trim(),
-				subtypes,
 			});
 			this.plugin.index.rebuild();
 			const note = this.plugin.index.findExact(name);

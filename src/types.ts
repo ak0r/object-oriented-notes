@@ -15,9 +15,16 @@ export interface OONSettings {
 	strictMode: boolean;
 	maxResults: number;
 	includeTriggerInLinkText: boolean;
-	typeNoteTemplate: string;
-	subtypeNoteTemplate: string;
+	/** One template for every type/subtype note — there's no separate subtype shape any more. */
+	noteTemplate: string;
 	compatibilityMode: boolean;
+	showAllTypeIcons: boolean;
+	/** Note names/basenames (case-insensitive) OON never classifies, however they'd otherwise qualify. */
+	ignoredNames: string[];
+	/** Folder paths (and everything under them) OON never classifies or offers in suggestions. */
+	ignoredFolders: string[];
+	/** Internal bookkeeping, not a user-facing setting: has the one-time first-run Detect notice already fired. */
+	hasPromptedDetection: boolean;
 }
 
 export const DEFAULT_SETTINGS: OONSettings = {
@@ -35,10 +42,23 @@ export const DEFAULT_SETTINGS: OONSettings = {
 	strictMode: false,
 	maxResults: 10,
 	includeTriggerInLinkText: false,
-	typeNoteTemplate: '',
-	subtypeNoteTemplate: '',
+	noteTemplate: '',
 	compatibilityMode: false,
+	showAllTypeIcons: false,
+	ignoredNames: [],
+	ignoredFolders: [],
+	hasPromptedDetection: false,
 };
+
+/** Blank subtype property = flat mode (Must): every subtype feature hides. */
+export function isFlatMode(settings: OONSettings): boolean {
+	return !settings.subtypeProperty.trim();
+}
+
+/** Empty type property = no "@" triggers at all (Must). */
+export function isDisabled(settings: OONSettings): boolean {
+	return !settings.typeProperty.trim();
+}
 
 export type NoteKind = 'type' | 'subtype';
 
@@ -54,7 +74,6 @@ export interface ClassifiedNote {
 	color: string;
 	folder: string;
 	template: string;
-	subtypeNames: string[];
 	parentName?: string;
 	memberCount: number;
 	classification: Classification;

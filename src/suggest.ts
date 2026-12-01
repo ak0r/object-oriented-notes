@@ -1,6 +1,6 @@
 import { Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile, Notice } from 'obsidian';
 import type OONPlugin from './main';
-import { SuggestItem, ClassifiedNote } from './types';
+import { SuggestItem, ClassifiedNote, isDisabled } from './types';
 import { matchScore, normalizeMatch } from './linkUtils';
 import { createInstanceNote } from './noteCreate';
 import { CreateTypeModal } from './createModal';
@@ -23,6 +23,7 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 	}
 
 	onTrigger(cursor: EditorPosition, editor: Editor, _file: TFile | null): EditorSuggestTriggerInfo | null {
+		if (isDisabled(this.plugin.settings)) return null;
 		const trigger = this.plugin.settings.triggerSymbol || '@';
 		const line = editor.getLine(cursor.line);
 		const sub = line.slice(0, cursor.ch);
@@ -79,8 +80,9 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 		}
 
 		const exact = this.plugin.index.findExact(this.typeQuery);
-		if (exact && (this.hasSeparator || this.typeQuery.length > 0)) {
-			this.matchedNote = exact;
+		const linkable = exact && (!this.plugin.settings.strictMode || exact.classification === 'declared') ? exact : null;
+		if (linkable && (this.hasSeparator || this.typeQuery.length > 0)) {
+			this.matchedNote = linkable;
 			return this.stage2();
 		}
 		this.matchedNote = null;
@@ -89,7 +91,7 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 
 	private stage1(): SuggestItem[] {
 		const query = this.typeQuery;
-		const notes = this.plugin.index.getAllTypeAndSubtypeNotes();
+		const notes = this.plugin.index.getLinkableTypeAndSubtypeNotes();
 		const scored = notes
 			.map((note) => {
 				const nameScore = matchScore(query, note.name);
@@ -151,8 +153,10 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 		} else if (item.kind === 'note') {
 			el.createDiv({ cls: 'oon-suggest-title', text: item.file.basename });
 			const cache = this.plugin.app.metadataCache.getFileCache(item.file);
-			const subtypesRaw: string[] = Array.isArray(cache?.frontmatter?.subtypes) ? cache!.frontmatter!.subtypes : [];
-			const parts = [subtypesRaw.map((s) => s.replace(/\[\[|\]\]/g, '')).join(', '), item.file.parent?.path ?? ''].filter(Boolean);
+			const subtypeProp = this.plugin.settings.subtypeProperty;
+			const rawSubtypes = subtypeProp ? cache?.frontmatter?.[subtypeProp] : undefined;
+			const subtypesRaw: string[] = Array.isArray(rawSubtypes) ? rawSubtypes : rawSubtypes ? [rawSubtypes] : [];
+			const parts = [subtypesRaw.map((s) => String(s).replace(/\[\[|\]\]/g, '')).join(', '), item.file.parent?.path ?? ''].filter(Boolean);
 			el.createDiv({ cls: 'oon-suggest-meta', text: parts.join(' · ') });
 		} else if (item.kind === 'create-note') {
 			el.createDiv({ cls: 'oon-suggest-title', text: `Create note "${item.query}"` });

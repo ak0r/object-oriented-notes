@@ -1,13 +1,14 @@
 import { Plugin, TFile, Notice } from 'obsidian';
-import { OONSettings, DEFAULT_SETTINGS } from './types';
+import { OONSettings, DEFAULT_SETTINGS, isFlatMode } from './types';
 import { TypeIndex } from './typeIndex';
 import { OONSettingTab } from './settings';
 import { OONSuggest } from './suggest';
 import { CreateTypeModal } from './createModal';
 import { registerReadingViewIcons, buildLivePreviewExtension } from './decorations';
-import { getPropertyTargets } from './linkUtils';
+import { computeLinkStyle, LinkStyle } from './linkStyle';
 import { createMissingTypeNotes } from './noteCreate';
 import { ensureBuiltinTemplates } from './bootstrap';
+import { detectClassificationProperties, countNotesWithProperty } from './detect';
 
 export default class OONPlugin extends Plugin {
 	settings!: OONSettings;
@@ -20,6 +21,7 @@ export default class OONPlugin extends Plugin {
 		this.app.workspace.onLayoutReady(async () => {
 			await ensureBuiltinTemplates(this);
 			this.index.rebuild();
+			this.maybePromptDetection();
 		});
 
 		this.registerEvent(this.app.metadataCache.on('resolved', () => this.scheduleRebuild()));
@@ -51,7 +53,13 @@ export default class OONPlugin extends Plugin {
 		this.addCommand({
 			id: 'create-subtype',
 			name: 'Create subtype',
-			callback: () => new CreateTypeModal(this, '', () => new Notice('OON: created')).open(),
+			callback: () => {
+				if (isFlatMode(this.settings)) {
+					new Notice('OON: subtypes are off — set a subtype property first');
+					return;
+				}
+				new CreateTypeModal(this, '', () => new Notice('OON: created')).open();
+			},
 		});
 
 		this.addCommand({
@@ -113,34 +121,27 @@ export default class OONPlugin extends Plugin {
 	}
 
 	/** Used by both the Reading-view post processor and the Live Preview extension (FR-12/FR-13). */
-	getLinkDecoration(file: TFile): { icon: string; color: string } | null {
-		const subtypeTargets = getPropertyTargets(this.app, file, this.settings.subtypeProperty);
-		const typeTargets = getPropertyTargets(this.app, file, this.settings.typeProperty);
-		let icon = '';
-		let color = '';
+	getLinkDecoration(file: TFile): LinkStyle | null {
+		const style = computeLinkStyle(this, file);
+		const icon = style?.icon || this.settings.defaultIcon;
+		const color = style?.color || this.settings.defaultColor;
+		if (!icon && !color && !style?.icons.length) return null;
+		return { icon, color, label: style?.label ?? '', icons: style?.icons ?? (icon ? [icon] : []) };
+	}
 
-		for (const st of subtypeTargets) {
-			const note = this.index.getAllSubtypes().find((n) => n.file.path === st.path);
-			if (note) {
-				icon = this.index.resolveSetting(note, 'icon') || icon;
-				color = this.index.resolveSetting(note, 'color') || color;
-			}
-			if (icon || color) break;
-		}
-		if (!icon && !color) {
-			for (const t of typeTargets) {
-				const note = this.index.getAllTypes().find((n) => n.file.path === t.path);
-				if (note) {
-					icon = this.index.resolveSetting(note, 'icon') || icon;
-					color = this.index.resolveSetting(note, 'color') || color;
-				}
-				if (icon || color) break;
-			}
-		}
+	/**
+	 * Detection (Should): on first load, if the configured type property has
+	 * no notes at all, run Detect once and surface a Notice pointing at
+	 * Settings — never changes a setting on its own.
+	 */
+	private maybePromptDetection(): void {
+		if (this.settings.hasPromptedDetection) return;
+		this.settings.hasPromptedDetection = true;
+		void this.saveSettings();
 
-		icon = icon || this.settings.defaultIcon;
-		color = color || this.settings.defaultColor;
-		if (!icon && !color) return null;
-		return { icon, color };
+		if (countNotesWithProperty(this.app, this.settings.typeProperty) > 0) return;
+		const result = detectClassificationProperties(this.app);
+		if (result.kind === 'none') return;
+		new Notice('OON: found properties that may be your classification scheme — see Settings → Classification → Detect.');
 	}
 }

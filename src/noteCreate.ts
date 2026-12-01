@@ -1,6 +1,6 @@
 import { TFile, normalizePath, parseYaml, stringifyYaml, moment } from 'obsidian';
 import type OONPlugin from './main';
-import { ClassifiedNote } from './types';
+import { ClassifiedNote, OONSettings } from './types';
 
 const LINK_RE = /^\[\[(.+?)\]\]$/;
 function linkTargetName(v: unknown): string | null {
@@ -9,10 +9,37 @@ function linkTargetName(v: unknown): string | null {
 	return m ? m[1] : v.trim();
 }
 
-export const BUILTIN_TYPE_TEMPLATE =
-	'---\ntypes:\n  - "[[Type]]"\naliases: []\nicon:\ncolor:\nfolder:\ntemplate:\nsubtypes: []\ncreated: {{date}}\n---\n![[{{title}}.base]]\n';
-export const BUILTIN_SUBTYPE_TEMPLATE =
-	'---\ntypes:\n  - "[[Subtype]]"\nparent:\naliases: []\nicon:\ncolor:\nfolder:\ntemplate:\ncreated: {{date}}\n---\n![[{{title}}.base]]\n';
+/**
+ * One built-in shape (Must) for every type and subtype note — there's no
+ * separate subtype shape any more. A type note self-declares by linking its
+ * own name in its Type property; a subtype note links itself in its Subtype
+ * property and its parent in its Type property. This raw text is only ever
+ * the skeleton written to disk as an editable example: the actual
+ * self-link/parent-link values are always set in code (see
+ * `applyClassification` below), never trusted from the template's own text.
+ */
+export function builtinNoteTemplate(settings: OONSettings): string {
+	const typeProp = settings.typeProperty || 'types';
+	const subtypeLine = settings.subtypeProperty ? `${settings.subtypeProperty}: []\n` : '';
+	return `---\n${typeProp}:\n  - "[[Type]]"\n${subtypeLine}icon:\ncolor:\nfolder:\ntemplate:\ncreated: {{date}}\n---\n![[{{title}}.base]]\n`;
+}
+
+/**
+ * Self-reference (Must): writes the note's own classification directly,
+ * replacing whatever the template text happened to contain. A type links
+ * only itself; a subtype links its parent in the Type property and itself
+ * in the Subtype property. No `parent` property is written any more.
+ */
+function applyClassification(fm: Record<string, unknown>, settings: OONSettings, name: string, kind: 'type' | 'subtype', parentName?: string): void {
+	delete fm.parent;
+	if (kind === 'type') {
+		fm[settings.typeProperty] = [`[[${name}]]`];
+		if (settings.subtypeProperty) delete fm[settings.subtypeProperty];
+	} else {
+		fm[settings.typeProperty] = parentName ? [`[[${parentName}]]`] : [];
+		if (settings.subtypeProperty) fm[settings.subtypeProperty] = [`[[${name}]]`];
+	}
+}
 
 function applyPlaceholders(text: string, title: string): string {
 	return text.replace(/\{\{date\}\}/g, moment().format('YYYY-MM-DD')).replace(/\{\{title\}\}/g, title);
@@ -50,7 +77,6 @@ export interface CreateTypeOpts {
 	color?: string;
 	folder?: string;
 	template?: string;
-	subtypes?: string[];
 }
 
 /** "Creating a type or subtype" (Must): writes the type/subtype note and its .base file. */
@@ -59,8 +85,8 @@ export async function createTypeOrSubtypeNote(plugin: OONPlugin, opts: CreateTyp
 	const typesFolder = settings.typesFolder.replace(/\/$/, '');
 	const basesFolder = (settings.basesFolder || settings.typesFolder).replace(/\/$/, '');
 
-	const templatePath = opts.kind === 'type' ? settings.typeNoteTemplate : settings.subtypeNoteTemplate;
-	let raw = opts.kind === 'type' ? BUILTIN_TYPE_TEMPLATE : BUILTIN_SUBTYPE_TEMPLATE;
+	const templatePath = settings.noteTemplate;
+	let raw = builtinNoteTemplate(settings);
 	if (templatePath) {
 		const tf = app.vault.getAbstractFileByPath(templatePath);
 		if (tf instanceof TFile) raw = await app.vault.read(tf);
@@ -79,15 +105,7 @@ export async function createTypeOrSubtypeNote(plugin: OONPlugin, opts: CreateTyp
 	if (opts.template) fm.template = opts.template;
 	else delete fm.template;
 
-	if (opts.kind === 'type') {
-		if (opts.subtypes?.length) fm.subtypes = opts.subtypes.map((s) => `[[${s}]]`);
-		else delete fm.subtypes;
-		delete fm.parent;
-	} else {
-		if (opts.parentName) fm.parent = `[[${opts.parentName}]]`;
-		else delete fm.parent;
-		delete fm.subtypes;
-	}
+	applyClassification(fm, settings, opts.name, opts.kind, opts.parentName);
 
 	const notePath = normalizePath(`${typesFolder ? typesFolder + '/' : ''}${opts.name}.md`);
 	const bodyResolved = body.replace(/\{\{title\}\}/g, opts.name);
@@ -149,30 +167,21 @@ export interface EditTypeOpts {
 	color?: string;
 	folder?: string;
 	template?: string;
-	subtypes?: string[]; // type only
 	parentName?: string; // subtype only
 }
 
 /**
  * Narrow exception to "OON only creates new notes" (Must): edits only the
  * type/subtype note being saved from the edit dialog, and only its
- * icon/color/aliases/folder/template/parent-or-subtypes properties, via
- * processFrontMatter so the rest of the note is untouched. If the note
- * isn't already self-declared, this same save adds the matching `types`
- * declaration so it classifies itself from then on.
+ * icon/color/aliases/folder/template/self-classification properties, via
+ * processFrontMatter so the rest of the note is untouched. Always
+ * (re)writes the self-reference — own name for a type, own name plus
+ * parent for a subtype — so a note not yet self-declared becomes so from
+ * this save on.
  */
 export async function editTypeOrSubtypeNote(plugin: OONPlugin, existing: ClassifiedNote, opts: EditTypeOpts): Promise<void> {
 	const { app, settings } = plugin;
 	await app.fileManager.processFrontMatter(existing.file, (fm: Record<string, unknown>) => {
-		if (existing.classification !== 'declared') {
-			const marker = existing.kind === 'type' ? 'Type' : 'Subtype';
-			const raw = fm[settings.typeProperty];
-			const arr: unknown[] = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
-			if (!arr.some((v) => linkTargetName(v) === marker)) {
-				fm[settings.typeProperty] = [...arr, `[[${marker}]]`];
-			}
-		}
-
 		const setOrDelete = (key: string, value: unknown) => {
 			const empty = value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 			if (empty) delete fm[key];
@@ -185,10 +194,29 @@ export async function editTypeOrSubtypeNote(plugin: OONPlugin, existing: Classif
 		setOrDelete('folder', opts.folder);
 		setOrDelete('template', opts.template);
 
+		// Self-reference (Must), non-destructively: ensure the self-link (and,
+		// for a subtype, the parent link) without disturbing any other, unrelated
+		// entries the property might already carry. No `parent` property is kept.
+		const ensureLink = (prop: string, name: string) => {
+			const raw = fm[prop];
+			const arr: unknown[] = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
+			if (!arr.some((v) => linkTargetName(v) === name)) fm[prop] = [...arr, `[[${name}]]`];
+		};
+		const removeLink = (prop: string, name: string) => {
+			const raw = fm[prop];
+			if (!Array.isArray(raw)) return;
+			const filtered = raw.filter((v) => linkTargetName(v) !== name);
+			if (filtered.length) fm[prop] = filtered;
+			else delete fm[prop];
+		};
+
+		delete fm.parent;
 		if (existing.kind === 'type') {
-			setOrDelete('subtypes', opts.subtypes?.length ? opts.subtypes.map((s) => `[[${s}]]`) : undefined);
+			ensureLink(settings.typeProperty, existing.name);
 		} else {
-			setOrDelete('parent', opts.parentName ? `[[${opts.parentName}]]` : undefined);
+			if (settings.subtypeProperty) ensureLink(settings.subtypeProperty, existing.name);
+			if (existing.parentName && existing.parentName !== opts.parentName) removeLink(settings.typeProperty, existing.parentName);
+			if (opts.parentName) ensureLink(settings.typeProperty, opts.parentName);
 		}
 	});
 }

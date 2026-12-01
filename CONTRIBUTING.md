@@ -19,7 +19,7 @@ npm run dev     # esbuild watcher — rebuilds main.js on save
 npm run build   # type-check (tsc --noEmit) + production build
 ```
 
-To test against a real vault, symlink this repo's root into `<vault>/.obsidian/plugins/object-oriented-notes` and enable the plugin from Obsidian's Community plugins settings. See the README's "From source" section for the exact steps.
+To test against a real vault, deploy the built files into `<vault>/.obsidian/plugins/object-oriented-notes` and enable the plugin from Obsidian's Community plugins settings. See the README's "From source" section for the exact steps — `npm run deploy` copies `main.js`/`manifest.json`/`styles.css` there.
 
 ## Tests
 
