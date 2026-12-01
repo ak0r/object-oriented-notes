@@ -1,6 +1,6 @@
 {
 	"name": "object-oriented-notes",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"description": "Type @<type> in any note to link, create, or classify notes using your vault's own types/subtypes properties.",
 	"main": "main.js",
 	"scripts": {

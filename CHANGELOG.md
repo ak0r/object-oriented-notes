@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-01
+
+### Changed
+
+- Raised `minAppVersion` to `1.7.2` (from `1.5.0`), matching the Promise-returning `workspace.revealLeaf()` the Object panel now awaits.
+
+### Fixed
+
+- The Object panel's leaf was detached in `onunload`, which reset it to its default sidebar location on every reload — even after being moved elsewhere in the user's own workspace layout.
+- `workspace.revealLeaf()` wasn't awaited when opening the Object panel.
+- Removed an unnecessary type assertion in `frontmatterOf()` — the function's own return type annotation already does the narrowing.
+- A `Promise`-returning callback was passed where `renderColorSwatches()` expects a `void` one (the default link color setting).
+
 ## [0.5.1] - 2026-12-01
 
 ### Changed

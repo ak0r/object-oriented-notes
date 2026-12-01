@@ -1,7 +1,7 @@
 {
 	"id": "object-oriented-notes",
 	"name": "Object-Oriented Notes (OON)",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"minAppVersion": "1.7.2",
 	"description": "Type @<type> to link, create, or classify notes from your vault's own types/subtypes properties.",
 	"author": "Amit K",

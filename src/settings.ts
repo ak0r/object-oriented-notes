@@ -13,6 +13,23 @@ import { detectClassificationProperties, countNotesWithProperty } from './detect
 /** Mirrors CHANGELOG.md's Keep a Changelog structure (keepachangelog.com) — kept in sync by hand. */
 const CHANGELOG: { version: string; date?: string; sections: { label: string; items: string[] }[] }[] = [
 	{
+		version: '0.5.2',
+		date: '2026-12-01',
+		sections: [
+			{
+				label: 'Changed',
+				items: ['Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.'],
+			},
+			{
+				label: 'Fixed',
+				items: [
+					"The Object panel's leaf was detached on unload, which reset it to its default sidebar location on every reload — even after being moved elsewhere in your own workspace layout.",
+					'A Promise-returning callback was passed where the default link color setting expects a plain one.',
+				],
+			},
+		],
+	},
+	{
 		version: '0.5.1',
 		date: '2026-12-01',
 		sections: [
