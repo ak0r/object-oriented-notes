@@ -74,7 +74,7 @@ Steps 1–3 need your GitHub/Obsidian accounts — I can't do them for you.
 ## Notes on manifest.json fields (unchanged from the 0.2.0 pass, re-checked)
 
 - `id: "object-oriented-notes"` — lowercase + hyphens, doesn't end in "plugin", doesn't contain "obsidian". Compliant.
-- `name: "Object-Oriented Notes (OON)"` — the colon isn't allowed punctuation (only hyphen, `+`, and parentheses are); true global-uniqueness of the name can only be confirmed by the directory itself at submission time.
+- `name: "Object Oriented Notes"` — dropped the `(OON)` suffix after Obsidian's review flagged the name as containing "parts of the name 'Obsidian'" (the parenthetical abbreviation was the only plausible textual trigger, though no literal substring match was ever found); true global-uniqueness of the name can only be confirmed by the directory itself at submission time.
 - `description` — ends with a period, well under the 250-character limit, doesn't start with "This is a plugin." Compliant.
 - `fundingUrl` — correctly absent (only add it if you start accepting donations).
 - `isDesktopOnly: false` — correct; no Node/Electron API usage anywhere.

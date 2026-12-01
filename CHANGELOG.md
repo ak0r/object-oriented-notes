@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Raised `minAppVersion` to `1.7.2` (from `1.5.0`), matching the Promise-returning `workspace.revealLeaf()` the Object panel now awaits.
+- Renamed the plugin from "Object-Oriented Notes (OON)" to "Object Oriented Notes" — Obsidian's review flagged the name as containing "parts of the name 'Obsidian'", and the parenthetical abbreviation was the only plausible trigger.
 
 ### Fixed
 
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `workspace.revealLeaf()` wasn't awaited when opening the Object panel.
 - Removed an unnecessary type assertion in `frontmatterOf()` — the function's own return type annotation already does the narrowing.
 - A `Promise`-returning callback was passed where `renderColorSwatches()` expects a `void` one (the default link color setting).
+- `tsconfig.json`'s `lib` array stopped at `ES2016`, so `Object.entries` had no typed signature at all and fell through as `any`, cascading into `detect.ts`, `noteCreate.ts`, and `linkUtils.ts`. Raised to `ES2018`.
 
 ## [0.5.1] - 2026-12-01
 

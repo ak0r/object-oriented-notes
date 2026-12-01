@@ -1,4 +1,4 @@
-# Object-Oriented Notes (OON)
+# Object Oriented Notes
 
 Type `@<type>` anywhere in a note to link to, create, or classify notes — driven entirely by `types`/`subtypes` properties you already have in your vault. OON adds no new properties, no required folder structure, and no note format of its own: disable it and every link it ever inserted keeps working as a normal `[[wikilink]]`.
 
@@ -25,7 +25,7 @@ Most vaults already classify notes with a `types` (and sometimes `subtypes`) fro
 
 1. Download `main.js`, `manifest.json`, and `styles.css` from a release (or build from source — see below).
 2. Create a folder named `object-oriented-notes` inside your vault's `.obsidian/plugins/` folder and place those three files in it.
-3. In Obsidian: Settings → Community plugins → reload, then enable "Object-Oriented Notes (OON)".
+3. In Obsidian: Settings → Community plugins → reload, then enable "Object Oriented Notes".
 
 ### From source
 

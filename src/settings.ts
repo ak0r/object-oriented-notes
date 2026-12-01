@@ -18,13 +18,17 @@ const CHANGELOG: { version: string; date?: string; sections: { label: string; it
 		sections: [
 			{
 				label: 'Changed',
-				items: ['Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.'],
+				items: [
+					'Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.',
+					'Renamed the plugin from "Object-Oriented Notes (OON)" to "Object Oriented Notes".',
+				],
 			},
 			{
 				label: 'Fixed',
 				items: [
 					"The Object panel's leaf was detached on unload, which reset it to its default sidebar location on every reload — even after being moved elsewhere in your own workspace layout.",
 					'A Promise-returning callback was passed where the default link color setting expects a plain one.',
+					"A tsconfig setting left Object.entries untyped, letting it (and everything derived from it) silently fall through as any in a few places.",
 				],
 			},
 		],
