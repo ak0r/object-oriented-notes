@@ -1,7 +1,7 @@
 import { Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile, Notice } from 'obsidian';
 import type OONPlugin from './main';
 import { SuggestItem, ClassifiedNote, isDisabled } from './types';
-import { matchScore, normalizeMatch } from './linkUtils';
+import { matchScore, normalizeMatch, frontmatterOf } from './linkUtils';
 import { createInstanceNote } from './noteCreate';
 import { CreateTypeModal } from './createModal';
 
@@ -120,7 +120,8 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 		const scored = members
 			.map((file) => {
 				const cache = this.plugin.app.metadataCache.getFileCache(file);
-				const aliases: string[] = Array.isArray(cache?.frontmatter?.aliases) ? cache!.frontmatter!.aliases : [];
+				const rawAliases = frontmatterOf(cache).aliases;
+				const aliases: string[] = Array.isArray(rawAliases) ? rawAliases.filter((a): a is string => typeof a === 'string') : [];
 				const nameScore = matchScore(query, file.basename);
 				const aliasScore = aliases.reduce((m, a) => Math.max(m, matchScore(query, a)), 0);
 				const matchedAlias = aliasScore > nameScore ? aliases.find((a) => matchScore(query, a) === aliasScore) : undefined;
@@ -154,8 +155,8 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 			el.createDiv({ cls: 'oon-suggest-title', text: item.file.basename });
 			const cache = this.plugin.app.metadataCache.getFileCache(item.file);
 			const subtypeProp = this.plugin.settings.subtypeProperty;
-			const rawSubtypes = subtypeProp ? cache?.frontmatter?.[subtypeProp] : undefined;
-			const subtypesRaw: string[] = Array.isArray(rawSubtypes) ? rawSubtypes : rawSubtypes ? [rawSubtypes] : [];
+			const rawSubtypes: unknown = subtypeProp ? frontmatterOf(cache)[subtypeProp] : undefined;
+			const subtypesRaw: unknown[] = Array.isArray(rawSubtypes) ? rawSubtypes : rawSubtypes ? [rawSubtypes] : [];
 			const parts = [subtypesRaw.map((s) => String(s).replace(/\[\[|\]\]/g, '')).join(', '), item.file.parent?.path ?? ''].filter(Boolean);
 			el.createDiv({ cls: 'oon-suggest-meta', text: parts.join(' · ') });
 		} else if (item.kind === 'create-note') {
@@ -167,7 +168,11 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 		}
 	}
 
-	async selectSuggestion(item: SuggestItem): Promise<void> {
+	// Synchronous void on purpose — the base class declares selectSuggestion
+	// as returning void, and Obsidian calls it without awaiting or handling
+	// a rejection; the one async branch (create-note) is fired off below
+	// with its own try/catch, not awaited by this method itself.
+	selectSuggestion(item: SuggestItem): void {
 		const context = this.context;
 		if (!context) return;
 		const editor = context.editor;
@@ -206,14 +211,16 @@ export class OONSuggest extends EditorSuggest<SuggestItem> {
 		}
 
 		if (item.kind === 'create-note') {
-			try {
-				const file = await createInstanceNote(this.plugin, item.target, item.query);
-				const link = this.plugin.app.fileManager.generateMarkdownLink(file, context.file.path);
-				editor.replaceRange(link, context.start, context.end);
-				this.plugin.index.rebuild();
-			} catch (e) {
-				new Notice(`OON: could not create note — ${(e as Error).message}`);
-			}
+			void (async () => {
+				try {
+					const file = await createInstanceNote(this.plugin, item.target, item.query);
+					const link = this.plugin.app.fileManager.generateMarkdownLink(file, context.file.path);
+					editor.replaceRange(link, context.start, context.end);
+					this.plugin.index.rebuild();
+				} catch (e) {
+					new Notice(`OON: could not create note — ${(e as Error).message}`);
+				}
+			})();
 			return;
 		}
 

@@ -39,8 +39,7 @@ class IconWidget extends WidgetType {
 		return other.icons.join(',') === this.icons.join(',') && other.color === this.color && other.label === this.label && other.multi === this.multi;
 	}
 	toDOM(): HTMLElement {
-		const wrap = document.createElement('span');
-		wrap.addClass('oon-link-icon');
+		const wrap = createSpan({ cls: 'oon-link-icon' });
 		if (this.label) wrap.setAttribute('title', this.label);
 		if (this.multi) {
 			wrap.addClass('oon-link-icon-multi');
@@ -73,8 +72,7 @@ export function registerReadingViewIcons(plugin: OONPlugin): void {
 			if (!multi && deco.color) applyStoredColor(el2, deco.color);
 			if (a.querySelector('.oon-link-icon')) return;
 
-			const wrap = document.createElement('span');
-			wrap.addClass('oon-link-icon');
+			const wrap = createSpan({ cls: 'oon-link-icon' });
 			if (deco.label) wrap.setAttribute('title', deco.label);
 			if (multi && deco.icons.length) {
 				wrap.addClass('oon-link-icon-multi');

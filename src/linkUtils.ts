@@ -1,4 +1,13 @@
-import { App, TFile } from 'obsidian';
+import { App, CachedMetadata, TFile } from 'obsidian';
+
+/**
+ * Obsidian types a note's frontmatter as `[key: string]: any` — this is the
+ * one place every reader narrows that to `unknown`, so nothing downstream
+ * ever has to carry an `any` through its own types.
+ */
+export function frontmatterOf(cache: CachedMetadata | null | undefined): Record<string, unknown> {
+	return (cache?.frontmatter as Record<string, unknown> | undefined) ?? {};
+}
 
 /**
  * Resolves the target files of a frontmatter list-of-links property.
@@ -20,8 +29,8 @@ export function getPropertyTargets(app: App, file: TFile, property: string): TFi
 		}
 	}
 
-	const fm = cache?.frontmatter;
-	const raw: unknown = fm?.[property];
+	const fm = frontmatterOf(cache);
+	const raw: unknown = fm[property];
 	const rawArr: unknown[] = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
 	for (const v of rawArr) {
 		if (typeof v !== 'string') continue;

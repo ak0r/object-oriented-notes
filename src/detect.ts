@@ -1,4 +1,5 @@
 import { App } from 'obsidian';
+import { frontmatterOf } from './linkUtils';
 
 /**
  * Detection (Should): scans frontmatter for properties whose values are
@@ -42,8 +43,9 @@ function isLinkLike(v: unknown): boolean {
 function collectPropertyStats(app: App): Map<string, PropertyStat> {
 	const stats = new Map<string, PropertyStat>();
 	for (const file of app.vault.getMarkdownFiles()) {
-		const fm = app.metadataCache.getFileCache(file)?.frontmatter;
-		if (!fm) continue;
+		const cache = app.metadataCache.getFileCache(file);
+		if (!cache?.frontmatter) continue;
+		const fm = frontmatterOf(cache);
 		for (const [key, raw] of Object.entries(fm)) {
 			if (IGNORED_KEYS.has(key)) continue;
 			const values: unknown[] = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
@@ -100,7 +102,7 @@ export function countNotesWithProperty(app: App, property: string): number {
 	if (!property) return 0;
 	let count = 0;
 	for (const file of app.vault.getMarkdownFiles()) {
-		const raw = app.metadataCache.getFileCache(file)?.frontmatter?.[property];
+		const raw = frontmatterOf(app.metadataCache.getFileCache(file))[property];
 		if (raw !== undefined && raw !== null && raw !== '') count++;
 	}
 	return count;

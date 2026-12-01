@@ -1,6 +1,6 @@
 import { App, TFile } from 'obsidian';
 import { OONSettings, ClassifiedNote, NoteKind, Classification, isFlatMode } from './types';
-import { getPropertyTargets, getSinglePropertyTarget, normalizeMatch, matchVariants } from './linkUtils';
+import { getPropertyTargets, getSinglePropertyTarget, normalizeMatch, matchVariants, frontmatterOf } from './linkUtils';
 import { resolveTemplatesFolder, isInFolder } from './templatesFolder';
 
 /**
@@ -129,8 +129,12 @@ export class TypeIndex {
 			if (!kind) continue;
 
 			const cache = this.app.metadataCache.getFileCache(file);
-			const fm = cache?.frontmatter ?? {};
-			const aliases: string[] = Array.isArray(fm.aliases) ? fm.aliases : fm.aliases ? [fm.aliases] : [];
+			const fm = frontmatterOf(cache);
+			const aliases: string[] = Array.isArray(fm.aliases)
+				? fm.aliases.filter((a): a is string => typeof a === 'string')
+				: typeof fm.aliases === 'string'
+					? [fm.aliases]
+					: [];
 			const icon: string = typeof fm.icon === 'string' ? fm.icon : '';
 			const color: string = typeof fm.color === 'string' ? fm.color : '';
 			const folder: string = typeof fm.folder === 'string' ? fm.folder : '';

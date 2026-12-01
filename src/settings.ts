@@ -467,7 +467,7 @@ export class OONSettingTab extends PluginSettingTab {
 				t.inputEl.addEventListener('keydown', (e) => {
 					if (e.key === 'Enter') {
 						e.preventDefault();
-						addValue();
+						void addValue();
 					}
 				});
 			})

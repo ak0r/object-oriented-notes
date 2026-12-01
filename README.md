@@ -2,8 +2,6 @@
 
 Type `@<type>` anywhere in a note to link to, create, or classify notes — driven entirely by `types`/`subtypes` properties you already have in your vault. OON adds no new properties, no required folder structure, and no note format of its own: disable it and every link it ever inserted keeps working as a normal `[[wikilink]]`.
 
-<!-- TODO before publishing: add a screenshot or short GIF here showing the @ suggester in use (e.g. typing @people/ami and picking a note). This needs to be captured from a real running vault — nothing in this repo can generate one. -->
-
 Works on desktop and mobile — nothing in OON is desktop-only (no Node or Electron APIs).
 
 ## Why
