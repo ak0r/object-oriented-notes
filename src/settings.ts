@@ -13,6 +13,25 @@ import { detectClassificationProperties, countNotesWithProperty } from './detect
 /** Mirrors CHANGELOG.md's Keep a Changelog structure (keepachangelog.com) — kept in sync by hand. */
 const CHANGELOG: { version: string; date?: string; sections: { label: string; items: string[] }[] }[] = [
 	{
+		version: '0.5.1',
+		date: '2026-12-01',
+		sections: [
+			{
+				label: 'Changed',
+				items: [
+					'Addressed Obsidian\'s automated community-plugin review findings: replaced the "builtin-modules" devDependency with Node\'s own node:module, swapped document.createElement for Obsidian\'s createSpan() helper, and removed a leftover TODO placeholder from the README.',
+				],
+			},
+			{
+				label: 'Fixed',
+				items: [
+					'A cluster of unsafe-typing warnings traced back to Obsidian typing a note\'s frontmatter loosely and moment not being declared as an explicit dependency — fixed at the root, which also uncovered and fixed a latent bug in alias-list handling.',
+					'OONSuggest.selectSuggestion returned a Promise where Obsidian\'s EditorSuggest base class declares a synchronous method; it\'s synchronous now.',
+				],
+			},
+		],
+	},
+	{
 		version: '0.5.0',
 		date: '2026-12-01',
 		sections: [

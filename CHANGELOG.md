@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
+### Changed
+
+- Addressed Obsidian's automated community-plugin review findings: replaced the `builtin-modules` devDependency with Node's own `node:module`, swapped `document.createElement` for Obsidian's `createSpan()` helper, and removed a leftover TODO placeholder from the README.
+
+### Fixed
+
+- A cluster of unsafe-`any` type-safety warnings traced back to two root causes — Obsidian types a note's frontmatter as `[key: string]: any`, and `moment` wasn't declared as an explicit dependency so its types could fail to resolve in a clean install. Added a shared helper that narrows frontmatter to `unknown` at one place (fixing a latent bug in alias-list handling it uncovered along the way), declared `moment` explicitly, and fixed an unsafe assignment in `loadSettings()`.
+- `OONSuggest.selectSuggestion` returned a `Promise` where Obsidian's `EditorSuggest` base class declares a synchronous `void` method; it's synchronous now, with its one async branch fired off on its own instead of awaited by the method itself.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
