@@ -25,6 +25,14 @@ export interface OONSettings {
 	ignoredFolders: string[];
 	/** Internal bookkeeping, not a user-facing setting: has the one-time first-run Detect notice already fired. */
 	hasPromptedDetection: boolean;
+	/** Object panel (FR-33): off hides the untyped-notes summary line entirely. */
+	objectPanelShowUntyped: boolean;
+	/** Object panel (FR-31): off folds subtype groups into their parent type's flat list. */
+	objectPanelGroupBySubtype: boolean;
+	/** Object panel (FR-29): off hides the "via <property>"/"mentioned" label. */
+	objectPanelShowHowLinked: boolean;
+	/** Internal bookkeeping, not a user-facing setting: collapsed group keys (type/subtype note paths), persisted across notes (FR-34). */
+	objectPanelCollapsed: string[];
 }
 
 export const DEFAULT_SETTINGS: OONSettings = {
@@ -48,6 +56,10 @@ export const DEFAULT_SETTINGS: OONSettings = {
 	ignoredNames: [],
 	ignoredFolders: [],
 	hasPromptedDetection: false,
+	objectPanelShowUntyped: true,
+	objectPanelGroupBySubtype: true,
+	objectPanelShowHowLinked: true,
+	objectPanelCollapsed: [],
 };
 
 /** Blank subtype property = flat mode (Must): every subtype feature hides. */

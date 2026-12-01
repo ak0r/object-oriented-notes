@@ -138,6 +138,7 @@ export class OONSettingTab extends PluginSettingTab {
 		this.renderGeneralSection(containerEl);
 		this.renderFoldersSection(containerEl);
 		this.renderAppearanceSection(containerEl);
+		this.renderObjectPanelSection(containerEl);
 		this.renderAdvancedSection(containerEl);
 		this.renderTypesSection(containerEl);
 		this.renderInfoSection(containerEl);
@@ -585,6 +586,29 @@ export class OONSettingTab extends PluginSettingTab {
 			.setName('Default link color')
 			.setDesc('Used when a type or subtype has no color of its own.');
 		renderColorSwatches(defaultColorSetting.controlEl, s.defaultColor, async (v) => { s.defaultColor = v; await save(); });
+	}
+
+	// ---- Object panel --------------------------------------------------------
+
+	private renderObjectPanelSection(containerEl: HTMLElement): void {
+		const s = this.plugin.settings;
+		const section = this.section(containerEl, 'Object panel', 'The "Objects" sidebar view — what links to the active note, grouped by type.');
+		const save = this.saver();
+
+		new Setting(section)
+			.setName('Show untyped notes')
+			.setDesc('Off hides the untyped-notes summary line at the bottom of the panel entirely.')
+			.addToggle((t) => t.setValue(s.objectPanelShowUntyped).onChange(async (v) => { s.objectPanelShowUntyped = v; await save(); }));
+
+		new Setting(section)
+			.setName('Group by subtype')
+			.setDesc('On: a subtype gets its own group. Off: its notes fold into their parent type\'s group instead.')
+			.addToggle((t) => t.setValue(s.objectPanelGroupBySubtype).onChange(async (v) => { s.objectPanelGroupBySubtype = v; await save(); }));
+
+		new Setting(section)
+			.setName('Show how notes link')
+			.setDesc('Off hides the "via <property>"/"mentioned" label, showing just the note name.')
+			.addToggle((t) => t.setValue(s.objectPanelShowHowLinked).onChange(async (v) => { s.objectPanelShowHowLinked = v; await save(); }));
 	}
 
 	// ---- Advanced ------------------------------------------------------------

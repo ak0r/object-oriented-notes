@@ -1,8 +1,34 @@
-import { setIcon } from 'obsidian';
+import { MarkdownView, setIcon } from 'obsidian';
 import { EditorView, ViewPlugin, ViewUpdate, Decoration, DecorationSet, WidgetType } from '@codemirror/view';
-import { Range } from '@codemirror/state';
+import { Range, StateEffect } from '@codemirror/state';
 import type OONPlugin from './main';
 import { applyStoredColor, colorAttributes } from './colorPalette';
+
+/**
+ * Forces every open Live Preview editor to redecorate, and every open
+ * Reading view to re-render, when the type index changes classification
+ * data out from under an already-rendered view — neither a doc change nor
+ * a viewport change on its own, so nothing else would trigger it (main.ts
+ * dispatches this from the type index's own onChange).
+ */
+export const oonRefreshEffect = StateEffect.define<null>();
+
+export function refreshOpenViews(plugin: OONPlugin): void {
+	for (const leaf of plugin.app.workspace.getLeavesOfType('markdown')) {
+		const view = leaf.view;
+		if (!(view instanceof MarkdownView)) continue;
+		const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+		cm?.dispatch({ effects: oonRefreshEffect.of(null) });
+		// Reading view's rendered HTML, unlike Live Preview, has no update
+		// cycle of its own to hook into — `rerender` isn't part of the
+		// public API, so this is best-effort and never throws if it's gone.
+		try {
+			(view as unknown as { previewMode?: { rerender: (full: boolean) => void } }).previewMode?.rerender(true);
+		} catch {
+			// best-effort only
+		}
+	}
+}
 
 /** FR-12: the icon(s) shown before a link in Live Preview. */
 class IconWidget extends WidgetType {
@@ -75,7 +101,8 @@ export function buildLivePreviewExtension(plugin: OONPlugin) {
 				this.decorations = this.build(view);
 			}
 			update(update: ViewUpdate): void {
-				if (update.docChanged || update.viewportChanged) {
+				const forced = update.transactions.some((tr) => tr.effects.some((e) => e.is(oonRefreshEffect)));
+				if (update.docChanged || update.viewportChanged || forced) {
 					this.decorations = this.build(update.view);
 				}
 			}

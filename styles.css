@@ -396,6 +396,226 @@
 	margin-bottom: 2px;
 }
 
+/* --- Object panel ---------------------------------------------------- */
+
+.oon-object-panel {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 12px;
+	gap: 8px;
+}
+
+.oon-object-title {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.oon-object-section {
+	margin-bottom: 14px;
+}
+
+.oon-object-section:last-child {
+	margin-bottom: 0;
+}
+
+.oon-object-section-heading {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 4px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.oon-object-section-title {
+	font-weight: 600;
+	font-size: 0.8em;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	color: var(--text-muted);
+}
+
+.oon-object-section-count {
+	color: var(--text-faint);
+	font-size: 0.8em;
+}
+
+.oon-object-filter {
+	width: 100%;
+}
+
+.oon-object-empty {
+	color: var(--text-muted);
+}
+
+.oon-object-body {
+	overflow-y: auto;
+	flex: 1 1 auto;
+}
+
+.oon-object-groups {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.oon-object-group.oon-hidden,
+.oon-object-note-row.oon-hidden {
+	display: none;
+}
+
+.oon-object-group-header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 2px;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.oon-object-group-header:hover,
+.oon-object-group-header:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.oon-object-group-chevron {
+	display: inline-flex;
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--text-faint);
+	transition: transform 0.1s ease-in-out;
+}
+
+.oon-object-group-chevron svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* Collapsed (the default, unrotated icon) points right; expanded rotates
+   it down — never the other way around. */
+.oon-object-group:not(.is-collapsed) .oon-object-group-chevron {
+	transform: rotate(90deg);
+}
+
+.oon-object-group-icon {
+	display: inline-flex;
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+}
+
+.oon-object-group-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.oon-object-group-name {
+	font-weight: 600;
+	font-size: 0.9em;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The group's own note (e.g. a homepage linking straight to its "Notes"
+   hub) — the name itself is the clickable/hoverable target for that link,
+   distinct from the rest of the header, which only toggles the group. */
+.oon-object-group-name-link:hover,
+.oon-object-group-name-link:focus-visible {
+	text-decoration: underline;
+}
+
+.oon-object-group-count {
+	color: var(--text-muted);
+	font-size: 0.85em;
+	flex-shrink: 0;
+}
+
+.oon-object-group-summary {
+	color: var(--text-faint);
+	font-size: 0.8em;
+	flex-shrink: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 40%;
+}
+
+.oon-object-group-body {
+	display: flex;
+	flex-direction: column;
+	padding-left: 20px;
+}
+
+.oon-object-group-body.oon-hidden {
+	display: none;
+}
+
+.oon-object-note-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 2px;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.oon-object-note-row:hover,
+.oon-object-note-row:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.oon-object-note-name {
+	font-size: 0.85em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.oon-object-note-via {
+	color: var(--text-faint);
+	font-size: 0.8em;
+	flex-shrink: 0;
+}
+
+.oon-object-untyped {
+	margin-top: 8px;
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: 6px;
+}
+
+.oon-object-untyped-summary {
+	color: var(--text-muted);
+	font-size: 0.85em;
+	cursor: pointer;
+	padding: 4px 2px;
+	border-radius: var(--radius-s);
+}
+
+.oon-object-untyped-summary:hover,
+.oon-object-untyped-summary:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.oon-object-untyped-list {
+	display: flex;
+	flex-direction: column;
+	padding-left: 8px;
+}
+
+.oon-object-untyped-list.oon-hidden {
+	display: none;
+}
+
 @media (max-width: 480px) {
 	.oon-settings-section {
 		padding: 16px;

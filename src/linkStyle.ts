@@ -51,14 +51,18 @@ function fromSelf(plugin: OONPlugin, self: ClassifiedNote): LinkStyle | null {
 	return { icon, color, label: styleLabel(self), icons: icon ? [icon] : [] };
 }
 
-/** Used by both the Reading-view post processor and the Live Preview extension (FR-12/FR-13). */
-export function computeLinkStyle(plugin: OONPlugin, file: TFile): LinkStyle | null {
+/**
+ * The ordered, deduplicated candidate list behind both `computeLinkStyle`
+ * (link icon/color) and `primaryClassifiedNote` (Object panel grouping) —
+ * a note's own self-link when it is itself a type/subtype note, otherwise
+ * every type/subtype it links to, merged via `primaryStyleCandidates`
+ * (rule a/b: a subtype beats its parent, else first value listed wins).
+ */
+function styleCandidates(plugin: OONPlugin, file: TFile): { candidates: ClassifiedNote[]; isSelf: boolean } {
 	const { settings, index } = plugin;
 
-	// Links to a type or subtype note itself use that note's own style (Must) —
-	// never its own self-declaring link (e.g. Places.md's own `types: [[Places]]`).
 	const self = index.getAllTypes().find((n) => n.file.path === file.path) ?? index.getAllSubtypes().find((n) => n.file.path === file.path);
-	if (self) return fromSelf(plugin, self);
+	if (self) return { candidates: [self], isSelf: true };
 
 	const typeTargets = getPropertyTargets(plugin.app, file, settings.typeProperty);
 	const subtypeTargets = settings.subtypeProperty ? getPropertyTargets(plugin.app, file, settings.subtypeProperty) : [];
@@ -70,9 +74,20 @@ export function computeLinkStyle(plugin: OONPlugin, file: TFile): LinkStyle | nu
 		.map((f) => index.getAllSubtypes().find((n) => n.file.path === f.path))
 		.filter((n): n is ClassifiedNote => !!n);
 
-	if (typeList.length === 0 && subtypeList.length === 0) return null;
+	if (typeList.length === 0 && subtypeList.length === 0) return { candidates: [], isSelf: false };
+	return { candidates: primaryStyleCandidates(typeList, subtypeList), isSelf: false };
+}
 
-	const candidates = primaryStyleCandidates(typeList, subtypeList);
+/** Used by both the Reading-view post processor and the Live Preview extension (FR-12/FR-13). */
+export function computeLinkStyle(plugin: OONPlugin, file: TFile): LinkStyle | null {
+	const { index } = plugin;
+	const { candidates, isSelf } = styleCandidates(plugin, file);
+	if (candidates.length === 0) return null;
+
+	// Links to a type or subtype note itself use that note's own style (Must) —
+	// never its own self-declaring link (e.g. Places.md's own `types: [[Places]]`).
+	if (isSelf) return fromSelf(plugin, candidates[0]);
+
 	const hasStyle = (n: ClassifiedNote) => !!(index.resolveSetting(n, 'icon') || index.resolveSetting(n, 'color'));
 	const primary = candidates.find(hasStyle) ?? null;
 
@@ -88,4 +103,20 @@ export function computeLinkStyle(plugin: OONPlugin, file: TFile): LinkStyle | nu
 
 	if (!icon && !color && icons.length === 0) return null;
 	return { icon, color, label: candidates.map(styleLabel).join(', '), icons };
+}
+
+/**
+ * The type/subtype note a file is primarily "of" (Object panel FR-30),
+ * reusing the same rule as link styling: a subtype beats its own parent,
+ * else the first value listed wins, preferring one with its own icon/color
+ * when there's a choice — but unlike link styling, this never returns null
+ * just because nothing in the list has a style; it falls back to the first
+ * candidate so a note keeps its real group even with no icon/color set.
+ */
+export function primaryClassifiedNote(plugin: OONPlugin, file: TFile): ClassifiedNote | null {
+	const { index } = plugin;
+	const { candidates } = styleCandidates(plugin, file);
+	if (candidates.length === 0) return null;
+	const hasStyle = (n: ClassifiedNote) => !!(index.resolveSetting(n, 'icon') || index.resolveSetting(n, 'color'));
+	return candidates.find(hasStyle) ?? candidates[0];
 }

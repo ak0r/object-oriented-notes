@@ -4,11 +4,12 @@ import { TypeIndex } from './typeIndex';
 import { OONSettingTab } from './settings';
 import { OONSuggest } from './suggest';
 import { CreateTypeModal } from './createModal';
-import { registerReadingViewIcons, buildLivePreviewExtension } from './decorations';
+import { registerReadingViewIcons, buildLivePreviewExtension, refreshOpenViews } from './decorations';
 import { computeLinkStyle, LinkStyle } from './linkStyle';
 import { createMissingTypeNotes } from './noteCreate';
 import { ensureBuiltinTemplates } from './bootstrap';
 import { detectClassificationProperties, countNotesWithProperty } from './detect';
+import { ObjectPanelView, OBJECT_PANEL_VIEW_TYPE } from './objectPanel';
 
 export default class OONPlugin extends Plugin {
 	settings!: OONSettings;
@@ -25,13 +26,22 @@ export default class OONPlugin extends Plugin {
 		});
 
 		this.registerEvent(this.app.metadataCache.on('resolved', () => this.scheduleRebuild()));
+		this.registerEvent(this.app.vault.on('create', () => this.scheduleRebuild()));
 		this.registerEvent(this.app.vault.on('delete', () => this.scheduleRebuild()));
 		this.registerEvent(this.app.vault.on('rename', () => this.scheduleRebuild()));
+		// Classification data can change out from under an already-open note
+		// (e.g. a cold vault still resolving metadata when it was opened) —
+		// nothing else would tell its Live Preview/Reading view to redraw.
+		this.index.onChange(() => refreshOpenViews(this));
 
 		this.registerEditorSuggest(new OONSuggest(this));
 		this.addSettingTab(new OONSettingTab(this.app, this));
 		registerReadingViewIcons(this);
 		this.registerEditorExtension(buildLivePreviewExtension(this));
+
+		this.registerView(OBJECT_PANEL_VIEW_TYPE, (leaf) => new ObjectPanelView(leaf, this));
+		this.registerHoverLinkSource(OBJECT_PANEL_VIEW_TYPE, { display: 'Object panel', defaultMod: true });
+		this.addRibbonIcon('boxes', 'Open object panel', () => this.activateObjectPanel());
 
 		this.addCommand({
 			id: 'insert-typed-link',
@@ -85,6 +95,12 @@ export default class OONPlugin extends Plugin {
 		});
 
 		this.addCommand({
+			id: 'open-object-panel',
+			name: 'Open object panel',
+			callback: () => this.activateObjectPanel(),
+		});
+
+		this.addCommand({
 			id: 'edit-type',
 			name: 'Edit type',
 			callback: () => {
@@ -105,11 +121,36 @@ export default class OONPlugin extends Plugin {
 
 	onunload(): void {
 		if (this.rebuildTimer) window.clearTimeout(this.rebuildTimer);
+		this.app.workspace.detachLeavesOfType(OBJECT_PANEL_VIEW_TYPE);
 	}
 
+	/** Opens the Object panel (FR-27), reusing an existing leaf of that type if one is already open. */
+	async activateObjectPanel(): Promise<void> {
+		const { workspace } = this.app;
+		const existing = workspace.getLeavesOfType(OBJECT_PANEL_VIEW_TYPE)[0];
+		if (existing) {
+			workspace.revealLeaf(existing);
+			return;
+		}
+		const leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
+		await leaf.setViewState({ type: OBJECT_PANEL_VIEW_TYPE, active: true });
+		workspace.revealLeaf(leaf);
+	}
+
+	/**
+	 * Throttles rebuilds to at most one every 300ms — deliberately not a
+	 * resetting debounce: a cold vault can fire 'resolved' continuously for
+	 * a while as it resolves everything, and a reset-on-every-event timer
+	 * would never get a quiet gap to fire in, leaving the index (and
+	 * anything that reads it, including link icons and the Object panel)
+	 * stuck empty for however long that burst lasts.
+	 */
 	private scheduleRebuild(): void {
-		if (this.rebuildTimer) window.clearTimeout(this.rebuildTimer);
-		this.rebuildTimer = window.setTimeout(() => this.index.rebuild(), 300);
+		if (this.rebuildTimer) return;
+		this.rebuildTimer = window.setTimeout(() => {
+			this.rebuildTimer = null;
+			this.index.rebuild();
+		}, 300);
 	}
 
 	async loadSettings(): Promise<void> {
