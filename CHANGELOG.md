@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Raised `minAppVersion` to `1.7.2` (from `1.5.0`), matching the Promise-returning `workspace.revealLeaf()` the Object panel now awaits.
-- Renamed the plugin from "Object-Oriented Notes (OON)" to "Object Oriented Notes" — Obsidian's review flagged the name as containing "parts of the name 'Obsidian'", and the parenthetical abbreviation was the only plausible trigger.
 
 ### Fixed
 

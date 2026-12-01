@@ -18,10 +18,7 @@ const CHANGELOG: { version: string; date?: string; sections: { label: string; it
 		sections: [
 			{
 				label: 'Changed',
-				items: [
-					'Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.',
-					'Renamed the plugin from "Object-Oriented Notes (OON)" to "Object Oriented Notes".',
-				],
+				items: ['Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.'],
 			},
 			{
 				label: 'Fixed',
