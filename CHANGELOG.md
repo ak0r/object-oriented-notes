@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
 ### Added
 
 - Object panel: a new "Objects" sidebar view (ribbon icon, "Open object panel" command) with two sections — "This note is referenced in" (every note that links to the active note) and "This note has references to" (every note it links out to) — each grouped into one flat, alphabetically sorted level of type/subtype groups instead of a flat backlinks list. Shows how each pair links ("via <property>", left blank for a plain mention), groups untyped notes into one expandable line per section, and is fully read-only. New settings: "Show untyped notes", "Group by subtype", "Show how notes link".
@@ -14,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Link icons/colors (and the Object panel) could stay stuck empty for a long time on a cold vault open — the index rebuild used a resetting debounce that a long burst of metadata-resolution events could starve indefinitely, and an already-open note's Live Preview/Reading view had nothing telling it to redraw once the index did catch up. Rebuilds now throttle instead of debounce, and every open view redraws when classification data changes.
-- Object panel: a group header and its body were created in the wrong DOM order, making a group's contents render above its own clickable header instead of below it. Its expand/collapse chevron pointed the wrong way in both states. A link straight to a type/subtype note itself (e.g. a homepage linking to its "Notes" hub) showed up as a confusing duplicate — once as the group header, once as an identically-named row inside it; the header's own name is now the clickable/hoverable target for that link instead.
+- Object panel: a group's header and body briefly rendered in the wrong order, and its expand/collapse arrow pointed the wrong way in both states. A link straight to a type/subtype note itself (e.g. a homepage linking to its "Notes" hub) no longer shows as a duplicate row — the group header's own name is the clickable/hoverable target for that link.
 
 ## [0.4.0] - 2026-12-01
 

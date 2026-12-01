@@ -13,6 +13,25 @@ import { detectClassificationProperties, countNotesWithProperty } from './detect
 /** Mirrors CHANGELOG.md's Keep a Changelog structure (keepachangelog.com) — kept in sync by hand. */
 const CHANGELOG: { version: string; date?: string; sections: { label: string; items: string[] }[] }[] = [
 	{
+		version: '0.5.0',
+		date: '2026-12-01',
+		sections: [
+			{
+				label: 'Added',
+				items: [
+					'Object panel: a new "Objects" sidebar view (ribbon icon, "Open object panel" command) with two sections — "This note is referenced in" and "This note has references to" — each grouped into one flat, alphabetically sorted level of type/subtype groups instead of a flat backlinks list. Shows how each pair links ("via <property>", left blank for a plain mention), groups untyped notes into one expandable line per section, and is fully read-only. New settings: "Show untyped notes", "Group by subtype", "Show how notes link".',
+				],
+			},
+			{
+				label: 'Fixed',
+				items: [
+					"Link icons/colors (and the Object panel) could stay stuck empty for a long time on a cold vault open — the index rebuild used a resetting debounce that a long burst of metadata-resolution events could starve indefinitely, and an already-open note's Live Preview/Reading view had nothing telling it to redraw once the index did catch up.",
+					'Object panel: a link straight to a type/subtype note itself (e.g. a homepage linking to its "Notes" hub) no longer shows as a duplicate row — the group header\'s own name is the clickable/hoverable target for that link.',
+				],
+			},
+		],
+	},
+	{
 		version: '0.4.0',
 		date: '2026-12-01',
 		sections: [
