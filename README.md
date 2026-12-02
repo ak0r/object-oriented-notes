@@ -1,23 +1,23 @@
 # Typed Links
 
-Type `@<type>` anywhere in a note to link to, create, or classify notes — driven entirely by `types`/`subtypes` properties you already have in your vault. OON adds no new properties, no required folder structure, and no note format of its own: disable it and every link it ever inserted keeps working as a normal `[[wikilink]]`.
+Type `@<type>` anywhere in a note to link to, create, or classify notes — driven entirely by `types`/`subtypes` properties you already have in your vault. Typed Links adds no new properties, no required folder structure, and no note format of its own: disable it and every link it ever inserted keeps working as a normal `[[wikilink]]`.
 
-Works on desktop and mobile — nothing in OON is desktop-only (no Node or Electron APIs).
+Works on desktop and mobile — nothing in Typed Links is desktop-only (no Node or Electron APIs).
 
 ## Why
 
-Most vaults already classify notes with a `types` (and sometimes `subtypes`) frontmatter property pointing at other notes — e.g. `types: ["[[People]]"]`. OON turns that existing classification into a fast, typed linker: press `@`, pick a type (or subtype), then pick or create the note you want, without leaving the keyboard.
+Most vaults already classify notes with a `types` (and sometimes `subtypes`) frontmatter property pointing at other notes — e.g. `types: ["[[People]]"]`. Typed Links turns that existing classification into a fast, typed linker: press `@`, pick a type (or subtype), then pick or create the note you want, without leaving the keyboard.
 
 ## Features
 
 - **One trigger, every type.** `@` opens a suggester; it never needs a different symbol per type.
 - **Two-stage suggestion.** Type `@people` to narrow to the People type, then `@people/ami` to filter notes of that type by name or alias.
 - **Subtypes are first-class.** If some of your types are further split (e.g. People → Family, Colleague), those subtypes show up in the same suggester, labelled with their parent type.
-- **Create on the fly.** If nothing matches, OON offers to create a new note from that type's template, or to insert a plain unresolved link with no file created.
+- **Create on the fly.** If nothing matches, Typed Links offers to create a new note from that type's template, or to insert a plain unresolved link with no file created.
 - **Create new types and subtypes inline**, without leaving the editor — a short dialog lets you name one, pick Type or Subtype (and its parent), and set optional icon/colour/folder/template overrides.
-- **Works in any vault, with no setup.** OON detects types from your existing `types` links; everything else (icons, custom folders, templates) is optional refinement.
+- **Works in any vault, with no setup.** Typed Links detects types from your existing `types` links; everything else (icons, custom folders, templates) is optional refinement.
 - **Type icons and colours.** A link to a note of a given type can show that type's icon and colour, in both Live Preview and Reading view.
-- **Plain Markdown, no lock-in.** Every link OON inserts is a standard `[[wikilink]]`. Uninstalling the plugin changes nothing about your notes.
+- **Plain Markdown, no lock-in.** Every link it inserts is a standard `[[wikilink]]`. Uninstalling the plugin changes nothing about your notes.
 
 ## Installation
 
@@ -41,20 +41,20 @@ This produces `main.js` next to `manifest.json`. Copy `main.js`, `manifest.json`
 1. **Link a note**: type `@people/ami` and pick a note — inserts `[[Amit]]`.
 2. **Nothing matches?** Type the rest of a name that doesn't exist yet and you get two choices: **Create note** (makes a new note from that type's template and links it) or **Link only** (inserts a plain unresolved `[[link]]`, no file created).
 3. **No such type yet?** Type `@tool` where "tool" isn't a type or subtype, and the suggester offers to create it — pick Type or Subtype in the dialog that opens.
-4. **A shared type/subtype template**: every type/subtype note is itself created from one template (`type template.md` — OON writes a default copy on first load if you haven't set your own as the "Note template" setting in Settings → Folders & templates). It decides the icon, color, folder, and note-template defaults a type or subtype starts with.
+4. **A shared type/subtype template**: every type/subtype note is itself created from one template (`type template.md` — Typed Links writes a default copy on first load if you haven't set your own as the "Note template" setting in Settings → Folders & templates). It decides the icon, color, folder, and note-template defaults a type or subtype starts with.
 
 ## How it works
 
 ### Classifying notes
 
-OON treats a note as a **type** or a **subtype** using one ordered set of rules — the first that matches wins. (`types`/`subtypes` below are the default property names; both are configurable in Settings → Classification, so this works the same whatever you call them.)
+Typed Links treats a note as a **type** or a **subtype** using one ordered set of rules — the first that matches wins. (`types`/`subtypes` below are the default property names; both are configurable in Settings → Classification, so this works the same whatever you call them.)
 
-1. **Self-declared subtype** — the note's own `subtypes` property links its own name, and its own `types` property names its parent type. (The create/edit dialog always writes notes this way, so anything you create or edit through it is recognized immediately, in any folder.) An explicit `parent` property, if you add one yourself, overrides the parent read this way — OON itself never writes one.
+1. **Self-declared subtype** — the note's own `subtypes` property links its own name, and its own `types` property names its parent type. (The create/edit dialog always writes notes this way, so anything you create or edit through it is recognized immediately, in any folder.) An explicit `parent` property, if you add one yourself, overrides the parent read this way — Typed Links itself never writes one.
 2. **Self-declared type** — the note's own `types` property links its own name.
 3. **Evidence** — some other note's `types` property links to it (making it a type), or, failing that, some other note's `subtypes` property links to it (making it a subtype). A subtype recognized only this way gets its parent inferred from its member notes: the type every one of them shares, or the most common one if it covers at least 80%, or none at all.
 4. **Bootstrap** — it sits in the configured Types folder and nothing links to it yet.
 
-This means OON works immediately on a vault that already has classification links with no type notes at all (rule 3), and also recognizes notes that declare themselves explicitly (rules 1–2), without requiring any particular folder layout.
+This means Typed Links works immediately on a vault that already has classification links with no type notes at all (rule 3), and also recognizes notes that declare themselves explicitly (rules 1–2), without requiring any particular folder layout.
 
 ### The `@` trigger
 
@@ -92,27 +92,27 @@ A link to a note of a given type can be decorated with that type's icon and colo
 | Default link colour | *(theme)* | Used when a type/subtype has none of its own. |
 | Show type icons | On | Toggles the Live Preview/Reading view icon decoration. |
 | Show all type icons | Off | Off shows one coloured icon from the note's primary type. On shows up to 3 small, uncoloured icons for every type and subtype the note has. |
-| Strict mode | Off | Off: the `@` picker offers every recognized type/subtype, including ones OON only guessed from other notes' links or from sitting in the Types folder. On: only ones that self-declare — the rest stay hidden from the picker until they do. |
+| Strict mode | Off | Off: the `@` picker offers every recognized type/subtype, including ones Typed Links only guessed from other notes' links or from sitting in the Types folder. On: only ones that self-declare — the rest stay hidden from the picker until they do. |
 | Max results | 10 | Rows shown in each stage of the suggester. |
 | Include trigger in link text | Off | When on, a plain-text link keeps the trigger as its visible alias, e.g. `[[Note\|@Note]]`. |
-| Note template | *(blank)* | One shape for both a type and a subtype note. OON creates a default copy of this on first load if none is set. |
+| Note template | *(blank)* | One shape for both a type and a subtype note. Typed Links creates a default copy of this on first load if none is set. |
 | Ignored notes | *(none)* | One name per line, case-insensitive. These notes are never classified as a type or subtype, however they'd otherwise qualify. |
-| Compatibility mode | Off | For conflicts with other suggesters bound to the same trigger character (e.g. the Tasks plugin). Does not resolve a clash with another plugin also bound to `@` — disable the other plugin, or change OON's trigger symbol. |
+| Compatibility mode | Off | For conflicts with other suggesters bound to the same trigger character (e.g. the Tasks plugin). Does not resolve a clash with another plugin also bound to `@` — disable the other plugin, or change the trigger symbol. |
 
 ## Commands
 
 - **Insert typed link** — inserts the trigger symbol at the cursor (useful for a hotkey).
 - **Create type** / **Create subtype** — opens the create dialog, with Subtype preselected for the latter.
-- **Rebuild type index** — forces a full rescan; OON otherwise rebuilds automatically (debounced) on vault and metadata changes.
+- **Rebuild type index** — forces a full rescan; Typed Links otherwise rebuilds automatically (debounced) on vault and metadata changes.
 - **Create missing type notes** — for any type a note links to via `types` whose type note doesn't exist yet, creates it (and its `.base` file) after one confirmation.
 - **Edit type** — opens the create/edit dialog for the type or subtype note you currently have open.
 
 ## Permissions and privacy
 
-- **Network**: none. OON makes no network requests of any kind — no telemetry, no analytics, no remote calls.
-- **Clipboard**: none. OON never reads or writes the system clipboard.
-- **Vault enumeration**: OON scans every note's frontmatter once to build its type/subtype index (so it knows what `@people` means and which notes belong to it). This is read via `metadataCache` (already-parsed frontmatter), not by re-reading file contents; full-vault enumeration (`getMarkdownFiles()`) is used only to build that index, and only for markdown notes — it never reads file content outside what the index needs.
-- **Vault writes**: OON writes to your vault only when you ask it to, and only these:
+- **Network**: none. Typed Links makes no network requests of any kind — no telemetry, no analytics, no remote calls.
+- **Clipboard**: none. Typed Links never reads or writes the system clipboard.
+- **Vault enumeration**: Typed Links scans every note's frontmatter once to build its type/subtype index (so it knows what `@people` means and which notes belong to it). This is read via `metadataCache` (already-parsed frontmatter), not by re-reading file contents; full-vault enumeration (`getMarkdownFiles()`) is used only to build that index, and only for markdown notes — it never reads file content outside what the index needs.
+- **Vault writes**: Typed Links writes to your vault only when you ask it to, and only these:
   - a new note from **Create note** in the suggester;
   - a new type/subtype note and its matching `.base` file, from the create-type dialog or "Create missing type notes";
   - on first load, a default `type template.md` in your Templates folder, if none already exists — one shape serves both a type and a subtype note;
@@ -121,7 +121,7 @@ A link to a note of a given type can be decorated with that type's icon and colo
 ## Out of scope (v1)
 
 - No property schemas, required fields, or validation per type.
-- No custom views or dashboards — OON creates a plain `.base` file for a new type and leaves view design to Bases.
+- No custom views or dashboards — Typed Links creates a plain `.base` file for a new type and leaves view design to Bases.
 - No icons written into note text — the icon/colour decoration is display-only.
 
 ## Development
