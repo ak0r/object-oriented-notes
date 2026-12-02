@@ -18,7 +18,7 @@ const CHANGELOG: { version: string; date?: string; sections: { label: string; it
 		sections: [
 			{
 				label: 'Changed',
-				items: ['Raised the minimum Obsidian version to 1.7.2 (from 1.5.0), matching the Promise-returning workspace.revealLeaf() the Object panel now awaits.'],
+				items: ['Raised the minimum Obsidian version to 1.13.0 (from 1.5.0).'],
 			},
 			{
 				label: 'Fixed',

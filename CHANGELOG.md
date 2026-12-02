@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Raised `minAppVersion` to `1.7.2` (from `1.5.0`), matching the Promise-returning `workspace.revealLeaf()` the Object panel now awaits.
+- Raised `minAppVersion` to `1.13.0` (from `1.5.0`) — covers the Promise-returning `workspace.revealLeaf()` the Object panel awaits (needs 1.7.2+), with headroom for the declarative settings API (`getSettingDefinitions()`, 1.13.0+) if that migration happens later.
 
 ### Fixed
 
