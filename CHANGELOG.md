@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Raised `minAppVersion` to `1.13.0` (from `1.5.0`) — covers the Promise-returning `workspace.revealLeaf()` the Object panel awaits (needs 1.7.2+), with headroom for the declarative settings API (`getSettingDefinitions()`, 1.13.0+) if that migration happens later.
+- Renamed the plugin from "Object-Oriented Notes (OON)" to "Typed Links" — Obsidian's review kept flagging the name as containing "parts of the name 'Obsidian'" no matter what variation of the old name was tried, so this drops "Object" entirely. `id` stays `object-oriented-notes`, unchanged — only the display name moved.
 
 ### Fixed
 
