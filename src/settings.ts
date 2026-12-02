@@ -13,12 +13,16 @@ import { detectClassificationProperties, countNotesWithProperty } from './detect
 /** Mirrors CHANGELOG.md's Keep a Changelog structure (keepachangelog.com) — kept in sync by hand. */
 const CHANGELOG: { version: string; date?: string; sections: { label: string; items: string[] }[] }[] = [
 	{
-		version: '0.5.2',
-		date: '2026-12-01',
+		version: '0.5.3',
+		date: '2026-12-02',
 		sections: [
 			{
 				label: 'Changed',
-				items: ['Raised the minimum Obsidian version to 1.13.0 (from 1.5.0).'],
+				items: [
+					'Raised the minimum Obsidian version to 1.13.0 (from 1.5.0).',
+					'Renamed the plugin from "Object-Oriented Notes (OON)" to "Typed Links" — the display name only; the id, repo, and internal code are unchanged.',
+					'Moved moment from a dev-only dependency to a regular one.',
+				],
 			},
 			{
 				label: 'Fixed',
@@ -26,6 +30,7 @@ const CHANGELOG: { version: string; date?: string; sections: { label: string; it
 					"The Object panel's leaf was detached on unload, which reset it to its default sidebar location on every reload — even after being moved elsewhere in your own workspace layout.",
 					'A Promise-returning callback was passed where the default link color setting expects a plain one.',
 					"A tsconfig setting left Object.entries untyped, letting it (and everything derived from it) silently fall through as any in a few places.",
+					'Removed an empty authorUrl from the manifest.',
 				],
 			},
 		],

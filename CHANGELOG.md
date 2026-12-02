@@ -7,12 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.2] - 2026-12-01
+## [0.5.3] - 2026-12-02
 
 ### Changed
 
 - Raised `minAppVersion` to `1.13.0` (from `1.5.0`) — covers the Promise-returning `workspace.revealLeaf()` the Object panel awaits (needs 1.7.2+), with headroom for the declarative settings API (`getSettingDefinitions()`, 1.13.0+) if that migration happens later.
-- Renamed the plugin from "Object-Oriented Notes (OON)" to "Typed Links" — Obsidian's review kept flagging the name as containing "parts of the name 'Obsidian'" no matter what variation of the old name was tried, so this drops "Object" entirely. `id` stays `object-oriented-notes`, unchanged — only the display name moved.
+- Renamed the plugin from "Object-Oriented Notes (OON)" to "Typed Links" — Obsidian's review kept flagging the name as containing "parts of the name 'Obsidian'" no matter what variation of the old name was tried, so this drops "Object" entirely. `id` stays `object-oriented-notes`, unchanged — only the display name moved. The README's prose now says "Typed Links" throughout instead of "OON" to match; internal code (class names, `Notice` prefixes) and the repo/folder name are unchanged.
+- Moved `moment` from `devDependencies` to `dependencies` — it's never bundled into `main.js` either way, but this rules out a review environment that only installs non-dev dependencies.
 
 ### Fixed
 
@@ -21,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed an unnecessary type assertion in `frontmatterOf()` — the function's own return type annotation already does the narrowing.
 - A `Promise`-returning callback was passed where `renderColorSwatches()` expects a `void` one (the default link color setting).
 - `tsconfig.json`'s `lib` array stopped at `ES2016`, so `Object.entries` had no typed signature at all and fell through as `any`, cascading into `detect.ts`, `noteCreate.ts`, and `linkUtils.ts`. Raised to `ES2018`.
+- Removed an empty `authorUrl` from `manifest.json` — an empty string isn't really "a URL to the author's website."
 
 ## [0.5.1] - 2026-12-01
 
