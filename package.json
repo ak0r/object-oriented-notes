@@ -14,12 +14,14 @@
 	"keywords": [],
 	"author": "Amit K",
 	"license": "MIT",
+	"dependencies": {
+		"moment": "^2.31.0"
+	},
 	"devDependencies": {
 		"@codemirror/state": "^6.4.1",
 		"@codemirror/view": "^6.26.3",
 		"@types/node": "^20.11.5",
 		"esbuild": "0.19.11",
-		"moment": "^2.31.0",
 		"obsidian": "1.14.4",
 		"tslib": "2.4.0",
 		"typescript": "4.7.4"
