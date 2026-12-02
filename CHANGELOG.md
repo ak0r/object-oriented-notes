@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-02
+
+### Fixed
+
+- `package-lock.json` still said `0.5.2` after the version was bumped to `0.5.3` in `package.json` — `scripts/version-bump.mjs` only ever touched `manifest.json`/`versions.json`, never the lockfile, so a plain `npm install` to pick up the new version number was a separate, easy-to-forget step. A strict, from-scratch `npm ci` (as a review sandbox would run) fails outright on that kind of package.json/package-lock.json mismatch.
+
 ## [0.5.3] - 2026-12-02
 
 ### Changed

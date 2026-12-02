@@ -13,6 +13,18 @@ import { detectClassificationProperties, countNotesWithProperty } from './detect
 /** Mirrors CHANGELOG.md's Keep a Changelog structure (keepachangelog.com) — kept in sync by hand. */
 const CHANGELOG: { version: string; date?: string; sections: { label: string; items: string[] }[] }[] = [
 	{
+		version: '0.5.4',
+		date: '2026-12-02',
+		sections: [
+			{
+				label: 'Fixed',
+				items: [
+					'package-lock.json still said 0.5.2 after the version was bumped to 0.5.3 — a strict, from-scratch install (as a review sandbox would run) fails outright on that kind of mismatch.',
+				],
+			},
+		],
+	},
+	{
 		version: '0.5.3',
 		date: '2026-12-02',
 		sections: [
